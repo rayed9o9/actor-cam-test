@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rtsp-mock
+  labels:
+    app: rtsp-mock
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rtsp-mock
+  template:
+    metadata:
+      labels:
+        app: rtsp-mock
+    spec:
+      containers:
+      - name: mediamtx
+        image: bluenviron/mediamtx:latest
+        ports:
+        - containerPort: 8554
+          name: rtsp
+        - containerPort: 8888
+          name: hls
+        - containerPort: 8889
+          name: webrtc
+      - name: ffmpeg
+        image: linuxserver/ffmpeg
+        command: ["/bin/sh", "-c"]
+        args:
+          - >-
+            ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -pix_fmt yuv420p -preset ultrafast -f rtsp rtsp://localhost:8554/stream
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rtsp-mock-svc
+spec:
+  selector:
+    app: rtsp-mock
+  ports:
+    - protocol: TCP
+      port: 8554
+      targetPort: 8554
+      nodePort: 30554
+  type: NodePort
